@@ -4,6 +4,8 @@ Adds a Run button to code blocks and shows the output right below, for JavaScrip
 
 ![A note in reading view: a JavaScript block run with its output 5 underneath, and a Bash block stopped with the Stop button](https://raw.githubusercontent.com/perezamadorluisenrique-gif/run-code-blocks/main/docs/screenshot.png)
 
+**Interface languages:** English, 简体中文, 日本語, 한국어, Español, Deutsch, Français, Português (Brasil) and Русский, following Obsidian's language setting. A translation that reads wrong? [Open an issue](https://github.com/perezamadorluisenrique-gif/run-code-blocks/issues/new/choose) with the text and what it should say.
+
 ## Why this one
 
 - **Output as it happens.** Text appears while the program runs, and the same button turns into **Stop**.

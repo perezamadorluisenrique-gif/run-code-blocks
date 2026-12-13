@@ -2,6 +2,7 @@ import { FileSystemAdapter, MarkdownView, Modal, Notice, Plugin, PluginSettingTa
 import type { App, Editor, MarkdownPostProcessorContext } from 'obsidian';
 import { dirname, join } from 'path';
 
+import { t } from './src/i18n.ts';
 import { fenceAtLine, outputEdit } from './src/fences.ts';
 import { LANGUAGES, languageFor } from './src/languages.ts';
 import type { Language } from './src/languages.ts';
@@ -36,15 +37,15 @@ class ConsentModal extends Modal {
   private chosen = false;
 
   onOpen(): void {
-    this.titleEl.setText('Run code from your notes?');
+    this.titleEl.setText(t('consent.title'));
     this.contentEl.createEl('p', {
-      text: 'Code runs on this computer with your own permissions, exactly as if you had typed it in a terminal. It can read, change or delete files and use the network. Only run code you wrote or trust, including code in notes you got from others.',
+      text: t('consent.body'),
     });
     new Setting(this.contentEl)
-      .addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()))
+      .addButton((b) => b.setButtonText(t('consent.cancel')).onClick(() => this.close()))
       .addButton((b) =>
         b
-          .setButtonText('I understand, run it')
+          .setButtonText(t('consent.run'))
           .setCta()
           .onClick(() => {
             this.chosen = true;
@@ -72,7 +73,7 @@ export default class RunCodeBlocksPlugin extends Plugin {
 
     this.addCommand({
       id: 'run-block-insert-output',
-      name: 'Run code block at cursor and insert its output',
+      name: t('command.runBlock'),
       icon: 'play',
       editorCheckCallback: (checking, editor, view) => {
         const found = this.blockAtCursor(editor);
@@ -84,7 +85,7 @@ export default class RunCodeBlocksPlugin extends Plugin {
 
     this.addCommand({
       id: 'stop-running-code',
-      name: 'Stop all running code',
+      name: t('command.stopAll'),
       icon: 'square',
       checkCallback: (checking) => {
         if (this.runs.size === 0) return false;
@@ -154,14 +155,14 @@ export default class RunCodeBlocksPlugin extends Plugin {
   /** Editing view: run the block under the cursor, write ```output below it. */
   private async runIntoNote(editor: Editor, sourcePath: string | undefined, lang: Language, code: string, line: number) {
     if (!(await this.confirmed())) return;
-    const notice = new Notice(`Running ${lang.label}…`, 0);
+    const notice = new Notice(t('notice.running', { language: lang.label }), 0);
     const result = await this.start(lang, code, sourcePath).done;
     notice.hide();
     const text = combined(result, this.settings.maxChars);
     // Re-find the block: the note may have changed while the code ran.
     const fence = fenceAtLine(editor.getValue(), line);
     if (!fence || fence.code !== code) {
-      new Notice('The code block changed while it ran, so the output was not inserted.');
+      new Notice(t('notice.changed'));
       return;
     }
     const edit = outputEdit(editor.getValue(), fence, text || statusLine(result));
@@ -183,7 +184,7 @@ export default class RunCodeBlocksPlugin extends Plugin {
 
       const bar = createDiv({ cls: 'rcb-bar' });
       pre.insertAdjacentElement('afterend', bar);
-      const button = bar.createEl('button', { text: 'Run', cls: 'rcb-run', attr: { 'aria-label': `Run this ${lang.label} code` } });
+      const button = bar.createEl('button', { text: t('button.run'), cls: 'rcb-run', attr: { 'aria-label': t('button.runLabel', { language: lang.label }) } });
       const status = bar.createSpan({ cls: 'rcb-status' });
       const out = bar.createEl('pre', { cls: 'rcb-output' });
       out.hide();
@@ -198,9 +199,9 @@ export default class RunCodeBlocksPlugin extends Plugin {
           if (!(await this.confirmed())) return;
           out.empty();
           out.hide();
-          button.setText('Stop');
-          button.setAttribute('aria-label', `Stop this ${lang.label} code`);
-          status.setText('Running…');
+          button.setText(t('button.stop'));
+          button.setAttribute('aria-label', t('button.stopLabel', { language: lang.label }));
+          status.setText(t('status.running'));
           let shown = 0;
           let hidden = 0;
           current = this.start(lang, code.textContent ?? '', ctx.sourcePath, (chunk) => {
@@ -216,9 +217,9 @@ export default class RunCodeBlocksPlugin extends Plugin {
           });
           const result = await current.done;
           current = null;
-          button.setText('Run');
-          button.setAttribute('aria-label', `Run this ${lang.label} code`);
-          if (hidden > 0) out.appendText(`\n… ${hidden} more characters not shown`);
+          button.setText(t('button.run'));
+          button.setAttribute('aria-label', t('button.runLabel', { language: lang.label }));
+          if (hidden > 0) out.appendText(`\n${t('result.dropped', { count: hidden })}`);
           status.setText(statusLine(result));
           status.toggleClass('rcb-failed', !succeeded(result));
         })();
@@ -238,8 +239,8 @@ class RunCodeBlocksSettingTab extends PluginSettingTab {
     const s = this.plugin.settings;
 
     new Setting(containerEl)
-      .setName('Time limit')
-      .setDesc('Seconds before a run is stopped. Zero means no limit.')
+      .setName(t('setting.timeLimit.name'))
+      .setDesc(t('setting.timeLimit.desc'))
       .addText((t) =>
         t.setValue(String(s.timeoutSec)).onChange(async (v) => {
           const n = Number(v);
@@ -250,8 +251,8 @@ class RunCodeBlocksSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Output limit')
-      .setDesc('Most characters kept from each of the output and the errors.')
+      .setName(t('setting.outputLimit.name'))
+      .setDesc(t('setting.outputLimit.desc'))
       .addText((t) =>
         t.setValue(String(s.maxChars)).onChange(async (v) => {
           const n = Math.floor(Number(v));
@@ -262,12 +263,12 @@ class RunCodeBlocksSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName('Run in')
-      .setDesc('The folder the program starts in.')
+      .setName(t('setting.runIn.name'))
+      .setDesc(t('setting.runIn.desc'))
       .addDropdown((d) =>
         d
-          .addOption('vault', 'Vault root')
-          .addOption('note', "The note's folder")
+          .addOption('vault', t('setting.runIn.vault'))
+          .addOption('note', t('setting.runIn.note'))
           .setValue(s.workingDirectory)
           .onChange(async (v) => {
             s.workingDirectory = v === 'note' ? 'note' : 'vault';
@@ -275,15 +276,15 @@ class RunCodeBlocksSettingTab extends PluginSettingTab {
           }),
       );
 
-    new Setting(containerEl).setName('Programs').setHeading();
+    new Setting(containerEl).setName(t('setting.programs')).setHeading();
     containerEl.createEl('p', {
       cls: 'setting-item-description',
-      text: 'Leave blank to use the default. Fill in a full path or extra flags, such as /usr/local/bin/python3 -u.',
+      text: t('setting.programsDesc'),
     });
     for (const lang of LANGUAGES) {
       new Setting(containerEl)
         .setName(lang.label)
-        .setDesc(`Fences: ${lang.aliases.join(', ')}. Default: ${lang.command}`)
+        .setDesc(t('setting.languageDesc', { fences: lang.aliases.join(', '), command: lang.command }))
         .addText((t) =>
           t
             .setPlaceholder(lang.command)

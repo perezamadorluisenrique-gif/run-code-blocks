@@ -1,5 +1,7 @@
 // Turns a finished run into text. Pure.
 
+import { t } from './i18n.ts';
+
 export interface RunResult {
   stdout: string;
   stderr: string;
@@ -30,11 +32,11 @@ export function formatDuration(ms: number): string {
 export function statusLine(r: RunResult): string {
   if (r.startError) return r.startError;
   const time = formatDuration(r.ms);
-  if (r.timedOut) return `Stopped after ${time}: it ran past the time limit.`;
-  if (r.stopped) return `Stopped after ${time}.`;
-  if (r.code === 0) return `Done in ${time}.`;
-  if (r.code === null) return `Ended by ${r.signal ?? 'a signal'} after ${time}.`;
-  return `Exited with code ${r.code} after ${time}.`;
+  if (r.timedOut) return t('result.timedOut', { time });
+  if (r.stopped) return t('result.stopped', { time });
+  if (r.code === 0) return t('result.done', { time });
+  if (r.code === null) return t('result.signal', { signal: r.signal ?? t('result.aSignal'), time });
+  return t('result.exited', { code: r.code, time });
 }
 
 export function succeeded(r: RunResult): boolean {
@@ -46,11 +48,11 @@ export function combined(r: RunResult, max: number): string {
   const out = r.stdout.replace(/\s+$/, '');
   const err = r.stderr.replace(/\s+$/, '');
   const text = truncate([out, err].filter(Boolean).join('\n'), max);
-  return r.dropped ? `${text}\n… ${r.dropped} more characters not shown` : text;
+  return r.dropped ? `${text}\n${t('result.dropped', { count: r.dropped })}` : text;
 }
 
 /** A friendlier line for the common "program not found" start error. */
 export function explainStartError(command: string, code: string | undefined, message: string): string {
-  if (code === 'ENOENT') return `Could not find "${command}". Install it or set its path in the plugin settings.`;
-  return `Could not start "${command}": ${message}`;
+  if (code === 'ENOENT') return t('error.notFound', { command });
+  return t('error.start', { command, message });
 }
