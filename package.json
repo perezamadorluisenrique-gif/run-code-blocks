@@ -1,6 +1,6 @@
 {
   "name": "run-code-blocks",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Run Code Blocks for Obsidian - Adds a Run button to code blocks and shows the output right below, for JavaScript, Python, shell and more.",
   "main": "main.js",
   "scripts": {

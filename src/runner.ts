@@ -7,6 +7,7 @@ import { mkdtemp, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 
+import { t } from './i18n.ts';
 import { buildCommand } from './languages.ts';
 import type { Language } from './languages.ts';
 import { explainStartError } from './output.ts';
@@ -106,7 +107,7 @@ export function startRun(opts: RunOptions): Run {
         }
       });
     } catch (e) {
-      return { ...result, startError: `Could not prepare the run: ${(e as Error).message}`, ms: Date.now() - started };
+      return { ...result, startError: t('error.prepare', { message: (e as Error).message }), ms: Date.now() - started };
     } finally {
       if (tmp) await rm(tmp, { recursive: true, force: true }).catch(() => undefined);
     }
