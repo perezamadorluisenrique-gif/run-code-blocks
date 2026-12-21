@@ -9,6 +9,7 @@ import type { Language } from './src/languages.ts';
 import { combined, statusLine, succeeded } from './src/output.ts';
 import { startRun } from './src/runner.ts';
 import type { Run } from './src/runner.ts';
+import { renderMore } from './src/more-link.ts';
 
 interface RunCodeBlocksSettings {
   /** The user has read the warning once. */
@@ -296,5 +297,6 @@ class RunCodeBlocksSettingTab extends PluginSettingTab {
             }),
         );
     }
+    renderMore(this.containerEl, (el) => new Setting(el));
   }
 }
